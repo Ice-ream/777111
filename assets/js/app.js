@@ -11,14 +11,30 @@
         西红柿   → 提蒂摘（徒手）
       牧羊产业、乡村民宿不是作物 → 只有「走近 / 推门」，不出现摘果动画
    4) 县区页光环落在画面对应地物上（棚 / 作物 / 羊舍 / 民宿 / 球场）
+   v4 改动：
+   a) 全画幅纯净交互：县区 / 节点只留向外扩散的金色光环，去掉圆环角标、提示气泡、悬停浮层
+   b) 节点摘物后：左侧讲解人 + 右上分享话语 + 一句关键结论 + 动态数据表（单指标滚动计数）
+   c) 讲解语音随摘取交互自动播放（assets/audio/*.mp3，新稿录完按同名替换）
+   d) 首页点击地图即可进入地图页（配合上滑 / 滚轮 / 按钮）
+   e) 照片页留空框架
 ==================================================================== */
 (function () {
   "use strict";
 
   /* ---------- 素材 ---------- */
   var INTRO_VIDEO = "assets/intro.mp4";
+  /* 讲解语音：点摘取交互即自动播放；录好新稿后按同名文件替换即可 */
   var NODE_AUDIO = {
-    // 讲解语音（可选）：如 "minqin/1": "assets/audio/xxx.mp3"
+    "liangzhou/0": "assets/audio/liangzhou-0.mp3",
+    "liangzhou/1": "assets/audio/liangzhou-1.mp3",
+    "minqin/0": "assets/audio/minqin-0.mp3",
+    "minqin/1": "assets/audio/minqin-1.mp3",
+    "minqin/2": "assets/audio/minqin-2.mp3",
+    "gulang/0": "assets/audio/gulang-0.mp3",
+    "gulang/1": "assets/audio/gulang-1.mp3",
+    "gulang/2": "assets/audio/gulang-2.mp3",
+    "tianzhu/0": "assets/audio/tianzhu-0.mp3",
+    "tianzhu/1": "assets/audio/tianzhu-1.mp3"
   };
 
   /* ---------- 各县保留的交互点（按原数据索引，画面里只放这些） ---------- */
@@ -31,12 +47,6 @@
     minqin:    [[0.20, 0.745], [0.50, 0.635], [0.79, 0.76]], // 人参果 / 沙葱 / 西红柿
     gulang:    [[0.215, 0.455], [0.42, 0.64], [0.80, 0.41]], // 交易棚 / 羊群 / 服务中心
     tianzhu:   [[0.21, 0.43], [0.66, 0.55]]             // 民宿院落 / 山野球场
-  };
-  var COUNTY_HINT = {
-    liangzhou: "点光环，走进棚里",
-    minqin: "点光环，走进棚里",
-    gulang: "点光环，走进羊场",
-    tianzhu: "点光环，走进山野"
   };
 
   /* ---------- 节点画面里的「摘取物」：动作、手势、音效、果实图标、提示（作物 ↔ 动作一一对应） ----------
@@ -85,29 +95,37 @@
     { key: "minsu",   label: "天祝·乡村民宿", crop: "乡村民宿", go: "tianzhu/0", badge: "推门", act: "推门进屋",
       x: 0.1748, y: 0.6458, ring: 0.164, hot: { x: 0.175, y: 0.664, w: 0.192, h: 0.148 } }
   ];
-  var MAP_HINT_DEFAULT = "点作物圆环直接采摘 · 点金环逛县区";
-
-  /* ---------- 每个节点只留一个关键指标 ---------- */
+  /* ---------- 每个节点只留一个关键指标 + 讲解人新版分享话术 ---------- */
   var NODE = {
-    "liangzhou/0": { metric: 1, head: "一棚一茬，一万五千斤",
-      small: "凉州区 · 悬吊西瓜棚 · 一年四茬 · 订单价每斤 2 元 · 数据为县域种植面积口径" },
-    "liangzhou/1": { metric: 0, cap: "县域日光温室", head: "十四万亩棚，四季不断茬", talk: 3,
-      small: "凉州区 · 金美西瓜棚 · 皮薄籽少，生长周期约九十天 · 数据为县域日光温室口径" },
-    "minqin/0":    { metric: 2, cap: "县域蜜瓜产业", head: "沙窝里，也能长出甜日子",
+    "liangzhou/0": { metric: 1, cap: "县域西瓜面积", head: "一棚一茬，一万五千斤",
+      say: "一棚一茬一万五千斤，一年能收四茬——这串悬吊的小西瓜，可是桥坡村的致富瓜。",
+      small: "凉州区 · 悬吊西瓜棚 · 一年四茬 · 订单价每斤 2 元 · 数据为县域西瓜种植面积口径" },
+    "liangzhou/1": { metric: 0, cap: "县域日光温室", head: "十四万亩棚，四季不断茬",
+      say: "皮薄籽少、九十天左右一茬，订单价每斤两元，种多少、卖多少心里都有底。",
+      small: "凉州区 · 金美西瓜棚 · 生长周期约九十天 · 数据为县域日光温室口径" },
+    "minqin/0": { metric: 2, cap: "县域蜜瓜产业", head: "沙窝里，也能长出甜日子",
+      say: "沙窝窝里也能结出甜果子，上案村二百四十多座温室，家家户户的日子都甜了起来。",
       small: "民勤县 · 人参果棚 · 上案村二百四十多座温室 · 人参果单项逐年数据待补充，此处为民勤蜜瓜产业口径" },
-    "minqin/1":    { metric: 3, cap: "县域蜜瓜产业", head: "一棚三茬，茬茬有收",
+    "minqin/1": { metric: 3, cap: "县域蜜瓜产业", head: "一棚三茬，茬茬有收",
+      say: "沙葱割了一茬又一茬，温室里一年能收四茬，一棚下来就是三千斤上下。",
       small: "民勤县 · 沙葱棚 · 一年多茬采收 · 数据为民勤蜜瓜产量口径" },
-    "minqin/2":    { metric: 2, cap: "县域蜜瓜产业", head: "错峰上市，四季有鲜",
+    "minqin/2": { metric: 2, cap: "县域蜜瓜产业", head: "错峰上市，四季有鲜",
+      say: "错峰上市、四季有鲜，沙漠绿洲的西红柿，靠的就是这口日光温室。",
       small: "民勤县 · 西红柿棚 · 日光温室错峰种植 · 数据为民勤蜜瓜种植面积口径" },
-    "gulang/0":    { metric: 5, head: "一小时办完，一车发往喀什",
-      small: "古浪县 · 羊交易市场 · 日交易肉羊 1.5 万只以上 · 存栏量连续六年全省第一" },
-    "gulang/1":    { metric: 4, head: "连续六年，全省第一",
+    "gulang/0": { metric: 5, cap: "县域肉羊出栏", head: "一小时办完，一车发往喀什",
+      say: "一只羊进场，过磅、检疫、装车，一小时办完；一车近三百只，两天就能到喀什。",
+      small: "古浪县 · 羊交易市场 · 日交易肉羊 1.5 万只以上 · 一车近三百只发往新疆喀什" },
+    "gulang/1": { metric: 4, cap: "县域肉羊存栏", head: "连续六年，全省第一",
+      say: "存栏三百八十一万只，连续六年全省第一，古浪的羊产业，硬是做出了百亿产值。",
       small: "古浪县 · 露天养殖区 · 羊产业产值突破 120 亿元 · 存栏口径为 381 万只" },
-    "gulang/2":    { metric: 5, head: "一只羊，串起一条链",
+    "gulang/2": { metric: 5, cap: "县域肉羊出栏", head: "一只羊，串起一条链",
+      say: "从育种到交易，一只羊串起一条产业链，乡亲们在家门口就能把羊生意做起来。",
       small: "古浪县 · 产业链服务中心 · 从育种到交易的全链条服务" },
-    "tianzhu/0":   { metric: 6, head: "一间民宿，留住了过路的人",
+    "tianzhu/0": { metric: 6, cap: "县域旅游", head: "一间民宿，留住了过路的人",
+      say: "石达坂村一年接待游客三千人次，户均增收两万元，一间民宿留住了远方的客人。",
       small: "天祝县 · 乡村民宿 · 石达坂村户均增收 2 万元 · 冰沟河景区带动" },
-    "tianzhu/1":   { metric: 7, head: "山野里，也有球场",
+    "tianzhu/1": { metric: 7, cap: "县域旅游", head: "山野里，也有球场",
+      say: "山野里也有运动场，住宿、餐饮、休闲、康养，祁连山下的日子越来越有奔头。",
       small: "天祝县 · 乡村运动场 · 住宿、餐饮、休闲、康养一片兴旺" }
   };
 
@@ -129,21 +147,22 @@
       '</div>';
   }
 
-  /* ---------------- 首页（封面） ---------------- */
+  /* ---------------- 首页（封面 + 点击 / 上滑进入地图） ---------------- */
   function homePage() {
     return '<div class="page home">' +
-      '<div class="cover"><img src="' + A(21) + '" alt="武威乡村振兴地图"></div>' +
       '<div class="page-inner">' +
         '<div class="intro-tag" style="text-align:center;color:#a98450;letter-spacing:5px;font-size:11px">乡村振兴图鉴</div>' +
         '<h1>塞上沃野<br>丰绘武威</h1>' +
         '<div class="subline">一张地图，读懂四县区的四季</div>' +
+        '<div class="cover" id="home-cover" role="button" tabindex="0" aria-label="点击地图进入">' +
+          '<img src="' + A(21) + '" alt="武威乡村振兴地图"></div>' +
         '<div class="stats">' +
           '<div class="stat"><b>353.3<span style="font-size:11px">亿元</span></b><span>优势主导产业产值</span></div>' +
           '<div class="stat"><b>24.4<span style="font-size:11px">万亩</span></b><span>日光温室</span></div>' +
           '<div class="stat"><b>321<span style="font-size:11px">个</span></b><span>三品一标农产品</span></div>' +
         '</div>' +
         '<button class="enter" data-go="map">进入地图</button>' +
-        '<div class="swipe">点击进入 · 也可直接向上滑动</div>' +
+        '<div class="swipe">点击地图进入 · 也可直接向上滑动</div>' +
       '</div></div>';
   }
 
@@ -158,22 +177,20 @@
       return '<button class="crop-spot" data-crop-go="' + c.go + '" data-crop="' + c.key + '"' +
         ' data-x="' + c.hot.x + '" data-y="' + c.hot.y + '" data-w="' + c.hot.w + '" data-h="' + c.hot.h + '"' +
         ' data-ring-x="' + c.x + '" data-ring-y="' + c.y + '" data-ring-d="' + c.ring + '"' +
-        ' data-note="' + c.label + ' · ' + c.act + ' → 轻点进入「' + c.crop + '」采摘节点"' +
-        '" aria-label="' + c.label + '：' + c.act + '，轻点进入' + c.crop + '采摘节点">' +
-        '<span class="crop-ring"><span class="crop-badge">' + c.badge + '</span></span>' +
+        ' aria-label="' + c.label + '，轻点进入' + c.crop + '棚">' +
+        '<span class="crop-ring"></span>' +
       '</button>';
     }).join("");
     return '<div class="page mapstage map" data-fit="1">' +
       '<div class="artbox"><img class="art" src="' + A(21) + '" alt="武威四县区手绘地图：民勤人参果、民勤沙葱、凉州金美西瓜、古浪牧羊产业、天祝乡村民宿">' +
         dots + crops + '</div>' +
       '<a class="corner tl" href="#home">← 封面</a>' +
-      '<div class="mapfoot"><div class="hint2" id="map-hint">' + MAP_HINT_DEFAULT + '</div>' +
-        '<div class="maplinks"><button data-gallery>数据影像图鉴</button>' +
-        '<button data-compare-open>地区对比</button></div></div>' +
+      '<div class="mapfoot"><div class="maplinks"><button data-gallery>数据影像图鉴</button>' +
+        '<button data-compare-open>地区对比</button><button data-photos>照片</button></div></div>' +
     '</div>';
   }
 
-  /* ---------------- 县区页 ---------------- */
+  /* ---------------- 县区页（全画幅 · 只有向外扩散的光环） ---------------- */
   function countyPage(r) {
     var list = ALLOWED[r.id] || [];
     var pos = NODEPOS[r.id] || [];
@@ -186,40 +203,45 @@
     return '<div class="page mapstage">' +
       '<img class="art" src="' + A(r.art) + '" alt="' + r.name + '乡村场景">' + dots +
       '<a class="corner tl" href="#map">← 地图</a>' +
-      '<div class="corner tr">' + r.name + '</div>' +
-      '<div class="hintbar">' + (COUNTY_HINT[r.id] || "点光环，走进看看") + '</div>' +
     '</div>';
   }
 
-  /* ---------------- 数据条形图 ---------------- */
-  function barsHTML(m, cap) {
-    var max = Math.max(m.values[0], m.values[1]) * 1.14;
-    var html = '<div class="metric"><div class="metric-top"><span class="metric-name">' + m.name +
-      (cap ? '<em class="metric-cap">' + cap + '</em>' : '') +
-      '</span><span class="metric-year">2024 → 2025</span></div><div class="bars">';
-    [0, 1].forEach(function (i) {
-      var h = Math.round(m.values[i] / max * 100) / 100;
-      html += '<div class="bar"><b>' + m.values[i] + '</b><i data-h="' + h + '"></i>' +
-        '<small>' + (2024 + i) + '年</small></div>';
-    });
-    html += '</div>';
-    var d = m.values[1] - m.values[0];
-    var pct = Math.round((d / m.values[0] * 100 + 1e-9) * 10) / 10;
-    html += '<div class="metric-delta">+' + (Math.round(d * 100) / 100) + ' ' + m.unit + ' · +' + pct +
-      '%　<span style="color:#a08c6c">单位：' + m.unit + '</span></div></div>';
-    return html;
+  /* ---------------- 动态数据表（只挑一个关键指标，数字滚动 + 行浮现） ---------------- */
+  function dataTableHTML(m, cap) {
+    var v0 = m.values[0], v1 = m.values[1], max = Math.max(v0, v1);
+    var decimals = function (v) { var t = String(v), i = t.indexOf("."); return i < 0 ? 0 : t.length - i - 1; };
+    var d = Math.round((v1 - v0) * 100) / 100;
+    var pct = Math.round(d / v0 * 1000) / 10;
+    var w0 = Math.max(10, Math.round(v0 / max * 100));
+    var w1 = Math.max(10, Math.round(v1 / max * 100));
+    var cell = function (v, w, hot) {
+      return '<div class="dt-val' + (hot ? " hot" : "") + '"><div class="dt-num"><span data-v="' + v +
+        '" data-dec="' + decimals(v) + '">0</span><small>' + m.unit + '</small></div>' +
+        '<i class="dt-mini"><u style="--w:' + w + '%"></u></i></div>';
+    };
+    return '<div class="dt" id="datatable">' +
+      '<div class="dt-head"><span>关键指标</span><span>2024年</span><span>2025年</span></div>' +
+      '<div class="dt-line"><div class="dt-name">' + m.name + (cap ? '<em>' + cap + '</em>' : '') + '</div>' +
+        cell(v0, w0, false) + cell(v1, w1, true) + '</div>' +
+      '<div class="dt-foot"><span class="dt-chip">+' + d + ' ' + m.unit + '</span>' +
+        '<span class="dt-pct">+' + pct + '%</span>' +
+        (m.badge ? '<span class="dt-tag">' + m.badge + '</span>' : '') +
+        '<span class="dt-years">2024 → 2025</span></div>' +
+    '</div>';
   }
 
-  /* ---------------- 节点页（摘物 → 讲解 + 数据） ---------------- */
+  /* ---------------- 节点页（全画幅 · 摘物 → 讲解人 + 分享话语 + 动态数据表） ---------------- */
   function nodePage(r, ni) {
     var n = r.nodes[ni], key = r.id + "/" + ni;
     var P = PICK[key] || { x: 0.5, y: 0.56, tool: "none", gesture: "none", sfx: "soft", pick: "", act: "走近看看", hint: "轻点，走近看看" };
     var cfg = NODE[key] || { metric: r.metric[0], head: n[0], small: r.name + " · " + n[3] };
     var m = metrics[cfg.metric] || metrics[0];
-    var talk;
-    if (typeof cfg.talk === "number") talk = narration[r.id][cfg.talk];
-    else talk = narration[r.id].filter(function (t) { return t.label.indexOf(n[3]) === 0; })[0] ||
-      narration[r.id].filter(function (t) { return t.label.indexOf("进场") > -1; })[0];
+    var talk = cfg.say;
+    if (!talk) {
+      var t = typeof cfg.talk === "number" ? narration[r.id][cfg.talk] :
+        narration[r.id].filter(function (x) { return x.label.indexOf(n[3]) === 0; })[0];
+      talk = t ? t.text : "这一处，我们边走边看。";
+    }
     var src = (sourceGroups[cfg.metric] || [])[1];
     var audio = NODE_AUDIO[key] || "";
     var canPick = P.tool !== "none" && P.pick;
@@ -230,34 +252,36 @@
       '<a class="corner tr" href="#map">地图</a>' +
       '<button class="halo tool-' + P.tool + ' gesture-' + P.gesture + '" id="pick" data-x="' + P.x + '" data-y="' + P.y +
         '" data-tool="' + P.tool + '" data-gesture="' + P.gesture + '" data-sfx="' + P.sfx + '" data-act="' + P.act +
-        '" aria-label="' + P.hint + '">' +
+        '" aria-label="' + (canPick ? P.act + "，摘取" + n[3] : P.act) + '">' +
         '<span class="core"></span><span class="rip"></span><span class="rip r2"></span><span class="rip r3"></span>' +
         '<span class="knife"></span>' +
       '</button>' +
-      '<div class="pick-hint" id="pick-hint" aria-hidden="true"><em>' + P.act + '</em>' + P.hint + '</div>' +
       (canPick ? '<div class="pluck" id="pluck"><img src="' + P.pick + '" alt=""></div>' : '') +
       '<div class="sheet" id="sheet"><div class="sheet-grip"><i></i></div>' +
         '<div class="sheet-scroll">' +
-          '<div class="talker"><img class="talker-img" src="' + A(44) + '" alt="讲解人">' +
-            '<div class="talker-say"><div class="talker-who">讲解人</div>' +
-              (talk ? talk.text : "这一处，我们边走边看。") + '</div></div>' +
+          '<div class="talker">' +
+            '<div class="talker-figure"><img class="talker-img" src="' + A(44) + '" alt="讲解人"></div>' +
+            '<blockquote class="talker-say"><span class="say-mark">“</span>' +
+              '<div class="talker-who">讲解人 · 分享</div><p>' + talk + '</p></blockquote>' +
+          '</div>' +
           '<h2 class="headline">' + cfg.head + '</h2>' +
-          barsHTML(m, cfg.cap) +
-          '<p class="small">' + cfg.small + (src ? '　<a href="' + src[2] + '" target="_blank" rel="noopener">数据来源</a>' : '') + '</p>' +
+          dataTableHTML(m, cfg.cap) +
+          '<p class="small">' + cfg.small + (m.note ? '　' + m.note : '') +
+            (src ? '　<a href="' + src[2] + '" target="_blank" rel="noopener">数据来源</a>' : '') + '</p>' +
           '<div class="acts"><button data-county>返回县区</button><button data-gallery>全部影像</button></div>' +
         '</div>' +
       '</div>' +
-      '<audio id="narration-audio" preload="none" data-src="' + audio + '"></audio>' +
+      '<audio id="narration-audio" preload="auto" data-src="' + audio + '"></audio>' +
     '</div>';
   }
 
+  /* ---------------- 照片页（只留空框架，暂不放图） ---------------- */
   function photosPage() {
     var slots = "";
-    for (var i = 0; i < 6; i++) slots += '<div class="photo-slot">照片位 ' + (i + 1) + '</div>';
+    for (var i = 0; i < 6; i++) slots += '<div class="photo-slot" aria-hidden="true"></div>';
     return '<div class="page photos"><div class="page-inner">' +
-      '<a class="corner tl" href="#map" style="position:static;align-self:flex-start;margin-bottom:22px">← 地图</a>' +
-      '<h2>镜头里的乡村</h2>' +
-      '<p class="note">框架已就位，照片待补：把图放进 assets/img 后替换对应占位即可。</p>' +
+      '<a class="corner tl photos-back" href="#map">← 地图</a>' +
+      '<h2>照片</h2>' +
       '<div class="photo-grid">' + slots + '</div>' +
     '</div></div>';
   }
@@ -316,17 +340,6 @@
         el.style.left = (rc.ox + x * rc.dw) + "px";
         el.style.top = (rc.oy + y * rc.dh) + "px";
       });
-      var pickEl = box.querySelector("#pick"), hint = box.querySelector("#pick-hint");
-      if (pickEl && hint && rc) {
-        var hx = rc.ox + parseFloat(pickEl.dataset.x) * rc.dw;
-        var hy = rc.oy + parseFloat(pickEl.dataset.y) * rc.dh;
-        var hw = hint.offsetWidth || 220, W = box.clientWidth, H = box.clientHeight;
-        var half = hw / 2;
-        var hl = Math.min(Math.max(hx, half + 10), Math.max(half + 10, W - half - 10));
-        var ht = Math.min(Math.max(56, hy + 30), Math.max(56, H - 96));
-        hint.style.left = hl + "px";
-        hint.style.top = ht + "px";
-      }
       box.querySelectorAll(".crop-spot").forEach(function (el) {
         if (!rc) return;
         var x = +el.dataset.x, y = +el.dataset.y, w = +el.dataset.w, h = +el.dataset.h;
@@ -476,25 +489,56 @@
     else sfxSoft();
   }
 
-  /* ---------------- 摘物 → 讲解 + 数据 ---------------- */
-  function growBars(node) {
-    setTimeout(function () {
-      var box = node.querySelector(".bars");
-      var H = box ? box.clientHeight : 112;
-      node.querySelectorAll(".bar i").forEach(function (el) {
-        el.style.height = Math.max(8, Math.round(H * parseFloat(el.dataset.h || "0.5"))) + "px";
+  /* ---------------- 摘物 → 讲解语音自动播 + 数据表动态浮现 ---------------- */
+  function animateTable(node) {
+    var dt = node.querySelector(".dt");
+    if (!dt) return;
+    var cells = dt.querySelectorAll("[data-v]");
+    dt.classList.remove("dt-in");
+    void dt.offsetWidth;
+    dt.classList.add("dt-in");
+    var dur = 950, t0 = null;
+    var step = function (ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      cells.forEach(function (c) {
+        var v = parseFloat(c.dataset.v), dec = parseInt(c.dataset.dec || "0", 10);
+        c.textContent = (v * e).toFixed(dec);
       });
-    }, 220);
+      if (p < 1 && dt.classList.contains("dt-in")) requestAnimationFrame(step);
+      else cells.forEach(function (c) {
+        c.textContent = parseFloat(c.dataset.v).toFixed(parseInt(c.dataset.dec || "0", 10));
+      });
+    };
+    requestAnimationFrame(step);
+  }
+
+  function playNarration(node) {
+    var au = node.querySelector("#narration-audio");
+    if (!au) return;
+    var src = au.dataset.src;
+    if (!src) return;
+    try {
+      if (au.dataset.loaded !== "1") { au.src = src; au.dataset.loaded = "1"; }
+      if (!au.paused) return;
+      au.currentTime = 0;
+      var p = au.play();
+      if (p && p.catch) p.catch(function () { au.dataset.blocked = "1"; });
+    } catch (e) {}
   }
 
   function revealNode(node) {
     if (node.classList.contains("revealed")) return;
     node.classList.remove("pick-wait");
     node.classList.add("revealed");
-    // 讲解语音：点击摘取即自动播放（素材填进 NODE_AUDIO 后即可发声）
+    // 讲解语音兜底：若在点击瞬间被策略拦截，面板升起时再试一次
     var au = node.querySelector("#narration-audio");
-    if (au && au.dataset.src) { au.src = au.dataset.src; au.play().catch(function () {}); }
-    growBars(node);
+    if (au && au.dataset.src && au.paused) {
+      var pp = au.play();
+      if (pp && pp.catch) pp.catch(function () {});
+    }
+    animateTable(node);
     var sc = node.querySelector(".sheet-scroll");
     if (sc) sc.scrollTop = 0;
   }
@@ -517,6 +561,8 @@
     }
 
     node.classList.add("pick-wait");
+    /* 摘取交互一触发，讲解语音随即自动播放（就在这次点击手势里，避免被浏览器拦截） */
+    playNarration(node);
 
     if (gesture === "knock") {
       /* 拍瓜辨熟：先“咚·咚”拍两下，再摘下，最后拉起讲解面板 */
@@ -551,19 +597,23 @@
     if (pl) pl.className = "pluck";
     var pick = node.querySelector("#pick");
     if (pick) pick.classList.remove("cutting", "knocking");
-    node.querySelectorAll(".bar i").forEach(function (el) { el.style.height = "0px"; });
-  }
-
-  /* ---------------- 地图页提示条：悬停 / 聚焦圆环时显示「作物 · 动作」 ---------------- */
-  function setMapHint(text) {
-    var h = document.getElementById("map-hint");
-    if (h) h.textContent = text || MAP_HINT_DEFAULT;
+    var au = node.querySelector("#narration-audio");
+    if (au) { try { au.pause(); } catch (e) {} }
+    var dt = node.querySelector(".dt");
+    if (dt) dt.classList.remove("dt-in");
+    node.querySelectorAll("[data-v]").forEach(function (c) { c.textContent = "0"; });
   }
 
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (e) {
     var go = e.target.closest("[data-go]");
     if (go) { location.hash = go.dataset.go; return; }
+
+    var photosBtn = e.target.closest("[data-photos]");
+    if (photosBtn) { location.hash = "photos"; return; }
+
+    /* 首页：点地图 / 点画面任意处 → 进入地图页 */
+    if (e.target.closest(".home") && !e.target.closest("a,button")) { location.hash = "map"; return; }
 
     /* 地图页 · 作物圆环 → 对应的采摘节点（一一对应） */
     var cropGo = e.target.closest("[data-crop-go]");
@@ -592,27 +642,6 @@
     if (node.classList.contains("revealed")) { closeNode(); return; }
     openNode();
   }, true);
-
-  /* 地图圆环：悬停 / 键盘聚焦时，底部提示条显示「作物 · 采摘动作」 */
-  document.addEventListener("mouseover", function (e) {
-    var spot = e.target.closest && e.target.closest(".crop-spot");
-    if (!spot) return;
-    if (e.relatedTarget && spot.contains(e.relatedTarget)) return;
-    setMapHint(spot.dataset.note);
-  });
-  document.addEventListener("mouseout", function (e) {
-    var spot = e.target.closest && e.target.closest(".crop-spot");
-    if (!spot) return;
-    if (e.relatedTarget && spot.contains(e.relatedTarget)) return;
-    setMapHint("");
-  });
-  document.addEventListener("focusin", function (e) {
-    var spot = e.target.closest && e.target.closest(".crop-spot");
-    if (spot) setMapHint(spot.dataset.note);
-  });
-  document.addEventListener("focusout", function (e) {
-    if (e.target.closest && e.target.closest(".crop-spot")) setMapHint("");
-  });
 
   /* 首页：向上滑动 / 向下滚动 → 地图页 */
   (function () {
